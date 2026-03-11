@@ -1,0 +1,229 @@
+libname out "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data";
+libname bp xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\BPX_H.xpt";
+libname demo xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\DEMO_H.xpt";
+libname chol xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\TCHOL_H.xpt";
+libname sleep xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\SLQ_H.xpt";
+run;
+
+data upload1314;
+merge bp.bpx_h demo.demo_h chol.tchol_h sleep.slq_h;
+by SEQN;
+run;
+
+libname out "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data";
+libname bp xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\BPX_I.xpt";
+libname demo xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\DEMO_I.xpt";
+libname chol xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\TCHOL_I.xpt";
+libname sleep xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\SLQ_I.xpt";
+run;
+
+data upload1516;
+merge bp.bpx_i demo.demo_i chol.tchol_i sleep.slq_i;
+by SEQN;
+run;
+
+libname out "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data";
+libname bp xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\BPX_J.xpt";
+libname demo xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\DEMO_J.xpt";
+libname chol xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\TCHOL_J.xpt";
+libname sleep xport "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\SLQ_J.xpt";
+run;
+
+data upload1718;
+merge bp.bpx_j demo.demo_j chol.tchol_j sleep.slq_j;
+by SEQN;
+run;
+
+data out.directedresearch;
+set upload1314 upload1516 upload1718;
+run;
+
+data analysis;
+set out.directedresearch;
+if (LBXTC ge 69) and (LBXTC < 200) then TotalCholesterol = "aNormal";
+if (LBXTC ge 200) and (LBXTC < 240)then TotalCholesterol = "bBorderlineHigh";
+if (LBXTC ge 240) and (LBXTC le 813) then TotalCholesterol = "cHigh";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 62) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4)< 120)) AND ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 0) and(mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)< 80)) then BloodPressure = "aNormal";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 120) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) < 130)) AND (mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) < 80) then BloodPressure = "bElevated";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 130) and (mean(BPXSY1, BPXSY2, BPXSY3, BPXSY4) le 238)) OR ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 80) and (mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)le 144)) then BloodPressure = "cHigh";
+if ((mean (SLD012, SLD010H) ge 2)and (mean (SLD012, SLD010H)< 7)) then AverageSleep = "aUnder7";
+if ((mean (SLD012, SLD010H) ge 7) and (mean (SLD012, SLD010H) le 9)) then AverageSleep = "b7to9";
+if ((mean (SLD012, SLD010H) > 9) and (mean (SLD012, SLD010H) le 14.5)) then AverageSleep = "cMoreThan9";
+if (ridageyr ge 18) then AgeSubset = "Adults";
+run;
+
+proc freq data = analysis;
+tables LBXTC TotalCholesterol BloodPressure BPXSY1 BPXSY2 BPXSY3 BPXSY4 AverageSleep SLD012 SLD013 AgeSubset ridageyr;
+run;
+
+ODS excel file = "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\CORRECTCholesterol_Analysis_Output.xlsx";
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*TotalCholesterol / CL Row CHISQ;
+run;
+ods excel close;
+
+ODS excel file = "C:\Users\Isabe\OneDrive\Documents\UVA\Health Policy Analysis Sec Data\Directed Research Brief\BP_Analysis_Output.xlsx";
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*BloodPressure / CL Row CHISQ;
+run;
+ods excel close;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*RIAGENDR / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*RIDRETH3 / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*BloodPressure / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*TotalCholesterol / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*RIAGENDR / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*RIDRETH3 / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*BloodPressure / CL Row;
+run;
+
+proc surveyfreq data = analysis;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*TotalCholesterol / CL Row;
+run;
+
+proc surveymeans data = analysis nomcar;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+domain agesubset;
+var ridageyr;
+run;
+
+proc surveymeans data = analysis nomcar;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+domain agesubset*AverageSleep;
+var ridageyr;
+run;
+data lessthan;
+set out.directedresearch;
+if (LBXTC ge 69) and (LBXTC < 200) then TotalCholesterol = "bNormal";
+if (LBXTC ge 200) and (LBXTC le 813)then TotalCholesterol = "aHigh";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 62) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4)< 120)) AND ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 0) and(mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)< 80)) then BloodPressure = "bNormal";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 120) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) le 238)) OR ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 80) and (mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)le 144)) then BloodPressure = "aHigh";
+if ((mean (SLD012, SLD010H) ge 2)and (mean (SLD012, SLD010H)< 7)) then AverageSleep = "aUnder7";
+if ((mean (SLD012, SLD010H) ge 7) and (mean (SLD012, SLD010H) le 9)) then AverageSleep = "b7to9";
+if (ridageyr ge 18) then AgeSubset = "Adults";
+run;
+
+
+proc surveyfreq data = lessthan;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*TotalCholesterol / CL Row CHISQ OR;
+run;
+
+proc surveyfreq data = lessthan;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*BloodPressure / CL Row CHISQ OR;
+run;
+
+data morethan;
+set out.directedresearch;
+if (LBXTC ge 69) and (LBXTC < 200) then TotalCholesterol = "bNormal";
+if (LBXTC ge 200) and (LBXTC le 813)then TotalCholesterol = "aHigh";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 62) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4)< 120)) AND ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 0) and(mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)< 80)) then BloodPressure = "bNormal";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 120) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) le 238)) OR ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 80) and (mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)le 144)) then BloodPressure = "aHigh";
+if ((mean (SLD012, SLD010H) ge 7) and (mean (SLD012, SLD010H) le 9)) then AverageSleep = "b7to9";
+if ((mean (SLD012, SLD010H) > 9) and (mean (SLD012, SLD010H) le 14.5)) then AverageSleep = "aMoreThan9";
+if (ridageyr ge 18) then AgeSubset = "Adults";
+run;
+
+proc surveyfreq data = morethan;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*TotalCholesterol / CL Row CHISQ OR;
+run;
+
+proc surveyfreq data = morethan;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*BloodPressure / CL Row CHISQ OR;
+run;
+
+data extremes;
+set out.directedresearch;
+if (LBXTC ge 69) and (LBXTC < 200) then TotalCholesterol = "bNormal";
+if (LBXTC ge 200) and (LBXTC le 813)then TotalCholesterol = "aHigh";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 62) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4)< 120)) AND ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 0) and(mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)< 80)) then BloodPressure = "bNormal";
+if ((mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) ge 120) and (mean (BPXSY1, BPXSY2, BPXSY3, BPXSY4) le 238)) OR ((mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4) ge 80) and (mean (BPXDI1, BPXDI2, BPXDI3, BPXDI4)le 144)) then BloodPressure = "aHigh";
+if ((mean (SLD012, SLD010H) ge 2)and (mean (SLD012, SLD010H)< 7)) then AverageSleep = "aUnder7";
+if ((mean (SLD012, SLD010H) > 9) and (mean (SLD012, SLD010H) le 14.5)) then AverageSleep = "cMoreThan9";
+if (ridageyr ge 18) then AgeSubset = "Adults";
+run;
+
+proc surveyfreq data = extremes;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*TotalCholesterol / CL Row CHISQ OR;
+run;
+
+proc surveyfreq data = extremes;
+cluster sdmvpsu;
+stratum sdmvstra;
+weight wtmec2yr;
+tables agesubset*AverageSleep*BloodPressure / CL Row CHISQ OR;
+run;
